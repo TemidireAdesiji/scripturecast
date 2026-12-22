@@ -1,0 +1,11 @@
+node_modules/
+out/
+dist/
+release/
+build-tmp/
+data-src/
+models-src/
+test-audio/
+__pycache__/
+*.pyc
+.DS_Store

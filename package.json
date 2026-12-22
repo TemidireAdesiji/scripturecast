@@ -1,0 +1,47 @@
+{
+  "name": "scripturecast",
+  "version": "1.1.0",
+  "private": true,
+  "main": "dist/main.cjs",
+  "type": "module",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/montserrat": "^5.3.1",
+    "@fontsource/oswald": "^5.3.1",
+    "@fontsource/source-serif-4": "^5.3.2",
+    "@xmldom/xmldom": "^0.9.12",
+    "docx": "^9.19.0",
+    "jszip": "^3.10.2",
+    "koffi": "^3.5.1",
+    "onnxruntime-web": "^1.31.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "pptxgenjs": "^4.0.1",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sherpa-onnx-node": "^2.0.4"
+  },
+  "scripts": {
+    "build": "node tools/build.mjs && node tools/licences.mjs",
+    "start": "npm run build && electron .",
+    "check": "tsc",
+    "test": "tsx --test tests/ref.test.ts tests/files.test.ts",
+    "test:app": "node tests/app/all.mjs",
+    "pack": "node tools/pack.mjs"
+  }
+}

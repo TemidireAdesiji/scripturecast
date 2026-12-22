@@ -1,0 +1,9 @@
+{
+  "name": "ScriptureCast",
+  "id": "app.scripturecast.desktop",
+  "tagline": "Scripture on screen as it is spoken",
+  "version": "1.1.0",
+  "publisher": "ScriptureCast",
+  "remotePort": 8480,
+  "oscPort": 8481
+}

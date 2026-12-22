@@ -1,0 +1,4 @@
+// node tools/run_speech.cjs <16 kHz wav> [seconds]: plays a file through the speech worker at normal speed and prints what it writes.
+const so=require('sherpa-onnx-node'),R=__dirname+'/../';let f;process.parentPort={on:(_,g)=>f=g,postMessage:m=>{const t=((Date.now()-T)/1000).toFixed(1);if(m.t!=='text'||m.final||process.env.V)console.log(t,m.t==='text'?(m.final?'FINAL ':'      ')+m.text:JSON.stringify(m));if(m.state)go();if(m.t==='flushed')process.exit()}};
+let T=Date.now(),on=false;require(R+'dist/speech.cjs');f({data:{f:'init',dir:R+'resources/models/speech-en',careful:process.env.LIGHT?null:R+'build-tmp/speech-careful'}});
+function go(){if(on)return;on=true;T=Date.now();const w=so.readWave(process.argv[2],false).samples.slice(0,(+process.argv[3]||999)*16000);let i=0;const h=setInterval(()=>{while(i<w.length&&i/16<Date.now()-T){f({data:{f:'pcm',pcm:w.slice(i,i+1600)}});i+=1600}if(i>=w.length){clearInterval(h);f({data:{f:'flush'}})}},50)}

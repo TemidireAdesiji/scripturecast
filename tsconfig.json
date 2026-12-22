@@ -1,0 +1,1 @@
+{ "compilerOptions": { "target": "esnext", "module": "esnext", "moduleResolution": "bundler", "strict": true, "skipLibCheck": true, "jsx": "react-jsx", "types": ["node"], "lib": ["esnext", "dom", "dom.iterable"], "noEmit": true, "resolveJsonModule": true, "allowSyntheticDefaultImports": true }, "include": ["src"] }

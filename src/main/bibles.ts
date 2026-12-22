@@ -1,0 +1,63 @@
+// Every verse the app shows is read from these stored files and nowhere else.
+import { gunzipSync, gzipSync } from 'node:zlib'
+import { readFileSync, existsSync, mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
+import { join } from 'node:path'
+import type { Ref, VerseContent } from '../shared/types'
+import { refLabel, paginate } from '../shared/util'
+import { shapeOf } from '../shared/shape'
+export interface BibleInfo { id: string; abbr: string; name: string; lang: string; license: string; verses: number; added?: boolean }
+export interface Bible extends Omit<BibleInfo, 'verses'> { books: string[][][] }
+export class Bibles {
+  private open = new Map<string, Bible>(); index: BibleInfo[]
+  constructor(private dir: string, private own: string) {
+    this.index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')); mkdirSync(own, { recursive: true })
+    for (const f of readdirSync(own)) if (f.endsWith('.info.json')) try { this.index.push({ ...JSON.parse(readFileSync(join(own, f), 'utf8')), added: true }) } catch {}
+  }
+  get(id: string): Bible {
+    let b = this.open.get(id); if (b) return b
+    const info = this.index.find(x => x.id === id) ?? this.index[0]
+    try { const p = join(info.added ? this.own : this.dir, info.id + '.json.gz'); b = { ...JSON.parse(gunzipSync(readFileSync(p)).toString()), ...info } as Bible }
+    catch (e) { if (info.id === 'KJV') throw e; return this.get('KJV') }
+    this.open.set(id, b); return b
+  }
+  shape = () => shapeOf(this.get('KJV').books)
+  verse(id: string, b: number, c: number, v: number) { return this.get(id).books[b]?.[c - 1]?.[v - 1] ?? '' }
+  chapter(id: string, b: number, c: number) { return this.get(id).books[b]?.[c - 1] ?? [] }
+  /** Builds what goes on screen. Text is copied from the stored Bible without change. */
+  content(id: string, ref: Ref, opt: { second?: string; maxVerses?: number; pageSize?: number; page?: number } = {}): VerseContent | null {
+    const b = this.get(id), last = Math.min(ref.end ?? ref.verse, ref.verse + (opt.maxVerses ?? 3) - 1); const parts: { n: number; t: string }[] = []
+    for (let v = ref.verse; v <= last; v++) { const t = b.books[ref.book]?.[ref.chapter - 1]?.[v - 1]; if (t) parts.push({ n: v, t }) }
+    if (!parts.length) return null
+    const r: Ref = { ...ref, end: parts.length > 1 ? parts[parts.length - 1].n : undefined }, text = parts.map(p => p.t).join(' ')
+    const c: VerseContent = { kind: 'verse', ref: r, label: refLabel(r, b.lang), text, parts, translation: b.name, abbr: b.abbr }
+    if (opt.second && opt.second !== id) { const s = this.get(opt.second); const t = parts.map(p => s.books[r.book]?.[r.chapter - 1]?.[p.n - 1] ?? '').join(' ').trim(); if (t) c.second = { text: t, abbr: s.abbr } }
+    if (opt.pageSize) {
+      const pages = paginate(text, opt.pageSize)
+      if (pages.length > 1) {
+        const i = Math.min(opt.page ?? 0, pages.length - 1); c.page = i; c.pages = pages.length
+        const from = pages.slice(0, i).reduce((n, p) => n + p.length + 1, 0), to = from + pages[i].length; let at = 0; const np: typeof parts = []
+        for (const p of parts) { const s = Math.max(from, at), e = Math.min(to, at + p.t.length); if (e > s) np.push({ n: s === at ? p.n : 0, t: p.t.slice(s - at, e - at).trim() }); at += p.t.length + 1 }
+        c.parts = np; c.text = pages[i]; if (c.second) c.second.text = paginate(c.second.text, Math.ceil(c.second.text.length / pages.length) + 40)[i] ?? ''
+      }
+    }
+    return c
+  }
+  add(b: { name: string; abbr: string; lang: string; license?: string; books: string[][][] }): BibleInfo {
+    const id = 'my_' + b.abbr.replace(/\W+/g, '').slice(0, 12) + '_' + Date.now().toString(36); let n = 0; b.books.forEach(x => x.forEach(c => n += c.filter(Boolean).length))
+    if (n < 100) throw new Error('This file does not look like a Bible: fewer than 100 verses were found.')
+    const info = { id, abbr: b.abbr, name: b.name, lang: b.lang, license: b.license ?? 'Added by you', verses: n }
+    writeFileSync(join(this.own, id + '.json.gz'), gzipSync(JSON.stringify({ ...info, books: b.books }))); writeFileSync(join(this.own, id + '.info.json'), JSON.stringify(info))
+    const i = { ...info, added: true }; this.index.push(i); return i
+  }
+  removeAdded(id: string) { const i = this.index.findIndex(x => x.id === id && x.added); if (i < 0) return; for (const s of ['.json.gz', '.info.json']) rmSync(join(this.own, id + s), { force: true }); this.index.splice(i, 1); this.open.delete(id) }
+}
+/** Lazy Greek and Hebrew data. */
+export class Original {
+  private words?: Record<string, [string, string, string, string][]>[]; private lex?: Record<string, any>
+  constructor(private dir: string) {}
+  private load() { if (!this.words) { const g = (f: string) => JSON.parse(gunzipSync(readFileSync(join(this.dir, f))).toString()); this.words = g('original.json.gz'); this.lex = g('lexicon.json.gz') } }
+  verse(b: number, c: number, v: number) { this.load(); return { lang: b < 39 ? 'Hebrew' : 'Greek', words: (this.words![b][`${c}:${v}`] ?? []).map(([w, t, g, s]) => ({ w, t, g, s })) } }
+  entry(s: string) { this.load(); const e = this.lex![s]; return e ? { id: s, word: e.w, translit: e.t, pron: e.p, gloss: e.g ?? '', def: e.d, kjv: e.k, origin: e.o, long: e.l ?? '' } : null }
+  uses(s: string, limit = 200) { this.load(); const out: Ref[] = []; this.words!.forEach((bk, book) => { for (const k in bk) if (bk[k].some(w => w[3] === s)) { const [chapter, verse] = k.split(':').map(Number); out.push({ book, chapter, verse }) } }); return { total: out.length, refs: out.slice(0, limit) } }
+}
+export const hasData = (dir: string) => existsSync(join(dir, 'bibles', 'KJV.json.gz'))

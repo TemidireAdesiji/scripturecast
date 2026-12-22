@@ -1,0 +1,5 @@
+// After tools/fix_bibles.py: refreshes the meaning data for the first verse of each psalm, whose headings were moved.
+import { Embedder } from '../src/shared/embedder'; import { gunzipSync, gzipSync } from 'node:zlib'; import { readFileSync, writeFileSync } from 'node:fs'
+const L = (t: string) => JSON.parse(gunzipSync(readFileSync(`resources/data/bibles/${t}.json.gz`)).toString()).books as string[][][], k = L('KJV'), b = L('BSB'), m = new Int8Array(gunzipSync(readFileSync('resources/data/meaning.bin.gz'))), half = m.length / 2, e = await Embedder.load('resources/models/meaning', 'node_modules/onnxruntime-web/dist')
+let n = 0, ch = 0; for (let i = 0; i < 66; i++) for (let c = 0; c < k[i].length; c++) for (let v = 0; v < k[i][c].length; v++, n++) if (i === 18 && v === 0) for (const [t, o] of [[b[i][c][v] || k[i][c][v], 0], [k[i][c][v], half]] as const) { const q = (await e.embed([t]))[0]; q.forEach((x, d) => { m[o + n * 384 + d] = Math.max(-127, Math.min(127, Math.round(x * 400))) }); ch++ }
+writeFileSync('resources/data/meaning.bin.gz', gzipSync(m, { level: 9 })); console.log('verses', n, 'refreshed', ch, 'match', half === n * 384)

@@ -1,0 +1,3 @@
+// Windows installer. The app folder is made first by tools/pack.mjs.
+const C = require('./app.config.json')
+module.exports = { appId: C.id, productName: C.name, extraMetadata: { version: C.version, author: C.publisher, description: C.tagline }, directories: { output: 'release', buildResources: 'assets' }, publish: null, win: { icon: 'assets/icon.ico', target: ['nsis'], executableName: C.name, legalTrademarks: '' }, nsis: { include: 'assets/installer.nsh', oneClick: false, perMachine: false, allowToChangeInstallationDirectory: true, createDesktopShortcut: true, artifactName: `${C.name}-${C.version}-windows-x64-setup.\${ext}`, differentialPackage: false, deleteAppDataOnUninstall: false }, compression: 'normal' }

@@ -1,0 +1,5 @@
+.fit .hl{transition:color .25s}
+@keyframes fadeIn{from{opacity:0}}@keyframes fadeOut{to{opacity:0}}@keyframes rise{from{opacity:0;transform:translateY(46px)}}@keyframes slideIn{from{opacity:0;transform:translateX(120px)}}@keyframes slideOut{to{opacity:0;transform:translateX(-120px)}}@keyframes zoomIn{from{opacity:0;transform:scale(.94)}}@keyframes blurIn{from{opacity:0;filter:blur(22px)}}@keyframes run{from{transform:translateX(var(--from))}to{transform:translateX(var(--to))}}
+.in-fade{animation:fadeIn var(--d) ease both}.in-rise{animation:rise var(--d,400ms) cubic-bezier(.2,.8,.3,1) both}.in-slide{animation:slideIn var(--d) cubic-bezier(.2,.8,.3,1) both}.in-zoom{animation:zoomIn var(--d) cubic-bezier(.2,.8,.3,1) both}.in-blur{animation:blurIn var(--d) ease both}
+.out-fade{animation:fadeOut calc(var(--d)*.7) ease both}.out-hold{animation:fadeOut var(--d) ease both}.out-slide{animation:slideOut calc(var(--d)*.8) ease-in both}
+.in-words .wd,.in-words .hl{animation:fadeIn 320ms ease both}
