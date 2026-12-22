@@ -65,6 +65,18 @@ export class Bibles {
   }
   removeAdded(id: string) { const i = this.index.findIndex(x => x.id === id && x.added); if (i < 0) return; for (const s of ['.json.gz', '.info.json']) rmSync(join(this.own, id + s), { force: true }); this.index.splice(i, 1); this.open.delete(id) }
 }
+/** Verses that readers of openbible.info linked to each other. */
+export class Related {
+  private d?: Buffer; private first?: number[][]; private all: Ref[] = []
+  constructor(private dir: string, private counts: () => number[][]) {}
+  private load() { if (this.d) return; this.d = gunzipSync(readFileSync(join(this.dir, 'related.bin.gz'))); this.first = this.counts().map((b, book) => b.map((n, c) => { const at = this.all.length; for (let v = 1; v <= n; v++) this.all.push({ book, chapter: c + 1, verse: v }); return at })) }
+  of(r: Ref, limit = 3): Ref[] {
+    try { this.load() } catch { return [] } const out: Ref[] = [], a = this.first![r.book]?.[r.chapter - 1]; if (a === undefined) return []
+    const inside = (x: Ref) => x.book === r.book && x.chapter === r.chapter && x.verse <= (r.end ?? r.verse) && (x.end ?? x.verse) >= r.verse, seen = (x: Ref) => out.some(o => o.book === x.book && o.chapter === x.chapter && o.verse <= (x.end ?? x.verse) && (o.end ?? o.verse) >= x.verse)
+    for (let i = 0; i < 6; i++) for (let v = r.verse; v <= Math.min(r.end ?? r.verse, r.verse + 9); v++) { const p = (a + v - 1) * 18 + i * 3; if (p + 3 > this.d!.length) continue; const t = this.d!.readUInt16LE(p); if (t === 65535) continue; const f = this.all[t], n = this.d![p + 2], x: Ref = n ? { ...f, end: f.verse + n } : { ...f }; if (!inside(x) && !seen(x)) out.push(x); if (out.length >= limit) return out }
+    return out
+  }
+}
 /** Lazy Greek and Hebrew data. */
 export class Original {
   private words?: Record<string, [string, string, string, string][]>[]; private lex?: Record<string, any>

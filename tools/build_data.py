@@ -92,28 +92,83 @@ for part in re.split(r'\nX: *',t)[1:]:
         s=re.sub(r"(?<=[\w'])[\s_*]*-[-\s_*]+(?=[\w'])",'',s)   # join sung syllables
         s=re.sub(r'[*_|]+',' ',s).replace('~',' ')
         return re.sub(r'\s+([,.;:!?])',r'\1',re.sub(r'\s+',' ',s)).strip()
-    n=max(len(s) for s in systems); vs=[[] for _ in range(n)]; ch=[]; cont=None
+    n=max(len(s) for s in systems); vs=[[] for _ in range(n)]; ch=[]
+    # Every verse is printed under the same notes, so a line of poetry starts where most verses have a capital letter on the same note.
+    WEAK=r'(the|of|in|to|and|a|an|my|his|her|our|your|thy|with|for|from|by|at|as|that|is|on|its|o|when)'
+    HOLY=r"(I|I'm|I'll|I've|God|God's|Lord|Lord's|Thee|Thou|Thy|Thine|Him|His|He|Jesus|Jesus'|Christ|Christ's|Savior|Savior's|Saviour|Father|Father's|Son|Spirit|Spirit's|Holy|King|Lamb|Word|You|Your|Me|My|Redeemer|Master|Friend|Zion|Israel|Bethlehem|O|Oh|Who|Whom|Whose|Alleluia|Hallelujah|Amen|Trinity|Love|Light|Life|Heaven|Lord,|One|Three|Shepherd|Creator|Maker|Mary|David|David's|Jerusalem|Calvary|Scripture|Church|Sabbath|Satan|Adam|Eden|Jordan|Easter|Bread|Rock|Name|Victim|Paschal|Majesty|Ghost|Head|Lord's)[,;:.!?]*"
+    def marks(x):   # (note number, place in the text, word) for every word
+        x=x.replace('\\-','\xad'); o=[]; k=0; new=True
+        for m in re.finditer(r'[^\s_*|-]+|[*_]|-|\s+',x):
+            g=m[0]
+            if g.isspace() : new=new or not re.search(r'-\s*$',x[:m.start()])
+            elif g=='-': new=False
+            elif g in '*_': k+=1
+            else:
+                if new: o.append((k,m.start(),re.sub(r'^\d+\.~?|^Refrain:~?|^Chorus:~?','',g).lstrip('~"“‘(\'`'),bool(re.match(r'\d+\.|Refrain|Chorus',g))))
+                k+=1; new=False
+        return o
+    def cut(s):
+        ms=[{k:(at,w,num) for k,at,w,num in marks(x)} for x in s]; out=[]; up=lambda o,k: k in o and o[k][1][:1].isupper(); holy=lambda o,k: bool(re.fullmatch(HOLY,o[k][1].replace('-','')))
+        def stop(i,k): return bool(re.search(r'[,;:.!?]["\']*$',s[i][:ms[i][k][0]].rstrip(' *_|~')))
+        ends=max((max(o) for o in ms if o),default=0); vote={k:sum(up(o,k) for o in ms)/len(s) for k in range(ends+1)}; places=[]
+        if len(s)>1:
+            for k in vote:
+                near=sum(any(up(o,q) for q in (k-1,k,k+1)) for o in ms)/len(s); plain=sum(up(o,k) and (not holy(o,k) or stop(i,k)) for i,o in enumerate(ms))/len(s)
+                if near>=(.7 if len(s)>2 else 1) and vote[k]>=.5 and plain>=.5 and not (places and k-places[-1]<2 and vote[places[-1]]>=vote[k]):
+                    if places and k-places[-1]<2: places.pop()
+                    places.append(k)
+        for i,x in enumerate(s):
+            o=ms[i]; b=[v[0] for v in o.values() if v[2]]
+            if len(s)==1: b+=[o[k][0] for k in o if up(o,k) and (not holy(o,k) or stop(i,k))]
+            for k in places:
+                c=[q for q in (k,k-1,k+1) if up(o,q)]; c=[q for q in c if q==k and (stop(i,q) or not holy(o,q))] or [q for q in c if stop(i,q)] or [q for q in c if not holy(o,q)] or c
+                if c: b.append(o[c[0]][0])
+                elif k in o: b.append(o[k][0])
+            for at in sorted(set(b),reverse=True): x=x[:at]+'\x01'+x[at:]
+            out.append(x)
+        return out
     for s in systems:
-        if len(s)==1 and n>1: ch.append(s[0])
+        c=cut(s)
+        if len(s)==1 and n>1: ch.append(c[0])
         else:
-            for i,x in enumerate(s): vs[i].append(x)
+            for i,x in enumerate(c): vs[i].append(x)
     def join(ls):
-        o=[]
-        for x in ls:
-            x=x.strip()
-            if o and re.search(r'-[\s_*]*$',o[-1]): 
-                a,_,b=x.partition(' '); o[-1]=re.sub(r'[\s_*]*-[\s_*]*$','',o[-1])+a; x=b
-            if x: o.append(x)
-        o=[re.sub(r'^\s*(\d+\.|Refrain:?|Chorus:?)\s*','',fix(x)) for x in o]; r=[]
+        x=''
+        for l in ls: x=re.sub(r'[\s_*]*-[\s_*]*$','',x)+l.strip() if re.search(r'-[\s_*]*$',x) else x+' '+l.strip()
+        o=[re.sub(r'^\s*(\d+\.|Refrain:?|Chorus:?)\s*','',fix(l)) for l in x.split('\x01')]; o=[l for l in o if l]; r=[]
+        for l in o:   # a very short piece belongs to the line before it, unless the lines are all short
+            if r and len(l)<9 and (l[:1].islower() or ' ' not in l) and len(r[-1])+len(l)<44: r[-1]+=' '+l
+            else: r.append(l)
+        # no line ends on a word such as "the", which belongs with the words after it
+        o,r=r,[]
+        for l in o:
+            if r and re.fullmatch(r"[\w']+",r[-1]): r[-1]+=' '+l
+            elif r and (m:=re.search(r'(?:^|\s)'+WEAK+'$',r[-1],re.I)):
+                w=m[1]; head=r[-1][:m.start(1)].strip()
+                if w[0].isupper() and head: r[-1]=head; r.append(w+' '+l)
+                else: r[-1]+=' '+l
+            else: r.append(l)
+        return short(r)
+    def short(o):
+        r=[]
         for x in o:
-            if len(x)>46:
-                cuts=[m.end() for m in re.finditer(r'[,;:.!?]\s',x)]; mid=len(x)/2; c=min(cuts,key=lambda p:abs(p-mid)) if cuts and min(abs(p-mid) for p in cuts)<len(x)*.25 else x.rfind(' ',0,int(mid)+4)+1
-                r+= [x[:c].strip(),x[c:].strip()]
-            else: r.append(x)
+            while len(x)>58:
+                cuts=[m.end() for m in re.finditer(r'[,;:.!?]\s',x)]; mid=len(x)/2; c=min(cuts,key=lambda p:abs(p-mid)) if cuts and min(abs(p-mid) for p in cuts)<len(x)*.3 else min([m.end() for m in re.finditer(r'\s',x) if not re.search(r'(^|\s)'+WEAK+r'\s$',x[:m.end()],re.I)],key=lambda p:abs(p-mid),default=0)
+                if c<1: break
+                r+=short([x[:c].strip()]) if c>66 else [x[:c].strip()]; x=x[c:].strip()
+            r.append(x)
         return [x for x in r if x]
     sec=[]
     for i,v in enumerate(vs):
         if v: sec.append(dict(id=f'v{i+1}',label=f'Verse {i+1}',lines=join(v)))
+    # further verses are printed below the music, already in lines
+    more=[]; 
+    for l in re.findall(r'^W: *(.*)$',part,flags=re.M):
+        l=fix(l); m=re.match(r'(\d+)\.\s*(.*)',l)
+        if m: more.append((int(m[1]),[m[2]]))
+        elif l and more and not re.match(r'(Refrain|Chorus)',l): more[-1][1].append(l)
+    for k,ls in more:
+        if k==len([q for q in sec if q['id'][0]=='v'])+1 and len(ls)>1 and sum(map(len,ls))<600: sec.append(dict(id=f'v{k}',label=f'Verse {k}',lines=short([y for y in ls if y])))
     if ch: sec.append(dict(id='c',label='Chorus',lines=join(ch)))
     if re.search(r'[\x80-\x9f]',json.dumps(sec,ensure_ascii=False)): skipped+=1; continue
     if any(re.match(r'(ing|tion|ed|ly|ness)\b',l) for x in sec for l in x['lines']): skipped+=1; continue
@@ -121,3 +176,24 @@ for part in re.split(r'\nX: *',t)[1:]:
     out.append(dict(id='hym'+re.match(r'\d+',part)[0],title=title,author=re.sub(r'\s+',' ',au)[:140],number=int(re.match(r'\d+',part)[0]),sections=sec))
 seen=set(); out=[h for h in out if not(h['title'].lower() in seen or seen.add(h['title'].lower()))]
 dump('hymns.json.gz',out); print('hymns',len(out),'skipped',skipped)
+# ---- related verses: openbible.info cross references (CC BY). For every verse, the six that most readers voted for.
+import zipfile,struct
+OS='Gen Exod Lev Num Deut Josh Judg Ruth 1Sam 2Sam 1Kgs 2Kgs 1Chr 2Chr Ezra Neh Esth Job Ps Prov Eccl Song Isa Jer Lam Ezek Dan Hos Joel Amos Obad Jonah Mic Nah Hab Zeph Hag Zech Mal Matt Mark Luke John Acts Rom 1Cor 2Cor Gal Eph Phil Col 1Thess 2Thess 1Tim 2Tim Titus Phlm Heb Jas 1Pet 2Pet 1John 2John 3John Jude Rev'.split()
+at={}; n=0
+for b,cs in enumerate(shape):
+    for c,k in enumerate(cs):
+        for v in range(k): at[f'{OS[b]}.{c+1}.{v+1}']=n; n+=1
+top=[[] for _ in range(n)]
+for l in zipfile.ZipFile(S+'xref/cross-references.zip').read('cross_references.txt').decode().split('\n')[1:]:
+    c=l.split('\t')
+    if len(c)<3: continue
+    a,(x,*y),w=at.get(c[0]),c[1].split('-'),int(c[2]); f=at.get(x); t=at.get(y[0]) if y else f
+    if a is None or f is None or t is None or w<3 or t<f or (y and x.rsplit('.',1)[0]!=y[0].rsplit('.',1)[0]): continue
+    top[a].append((w,f,min(t-f,7)))
+o=bytearray()
+for l in top:
+    l=sorted(l,key=lambda x:-x[0])[:6]
+    for i in range(6): o+=struct.pack('<HB',l[i][1],l[i][2]) if i<len(l) else b'\xff\xff\0'
+with open(O+'related.bin.gz','wb') as f:
+    with gzip.GzipFile(fileobj=f,mode='wb',mtime=0,compresslevel=9) as g: g.write(bytes(o))
+print('related',n,'verses',sum(1 for l in top if l),'with',os.path.getsize(O+'related.bin.gz')//1024,'KB')

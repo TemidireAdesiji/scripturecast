@@ -13,7 +13,7 @@ export function labelOf(s: string): string | null {
 }
 export const make = (title: string, sections: { label: string; lines: string[]; second?: string[] }[], o: Partial<Song> = {}): Song => {
   const used = new Map<string, number>(); let v = 0
-  const secs: SongSection[] = sections.map(s => ({ ...s, lines: s.lines.map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean) })).filter(s => s.lines.length).map(s => { let label = s.label || `Verse ${++v}`; const n = (used.get(label) ?? 0) + 1; used.set(label, n); if (n > 1) label += ` (${n})`; return { id: uid(), label, lines: s.lines, second: s.second } })
+  const secs: SongSection[] = sections.map(s => { const lines: string[] = [], breaks: number[] = []; for (const x of s.lines) { const l = x.replace(/\s+/g, ' ').trim(); if (/^(-{3}|\[---\])$/.test(l)) { if (lines.length && breaks.at(-1) !== lines.length) breaks.push(lines.length) } else if (l) lines.push(l) } const b = breaks.filter(n => n < lines.length); return { ...s, lines, breaks: b.length ? b : undefined } }).filter(s => s.lines.length).map(s => { let label = s.label || `Verse ${++v}`; const n = (used.get(label) ?? 0) + 1; used.set(label, n); if (n > 1) label += ` (${n})`; return { id: uid(), label, lines: s.lines, second: s.second, ...(s.breaks ? { breaks: s.breaks } : {}) } })
   return { id: uid(), title: title.trim() || secs[0]?.lines[0] || 'Untitled song', author: '', updated: Date.now(), ...o, sections: secs }
 }
 /** Lyrics as plain text, with or without section headings. */
@@ -119,7 +119,7 @@ export function fromEasyWorship(dir: string): Song[] { // folder that holds Song
 }
 export function fromOpenLpDb(p: string): Song[] {
   const tmp = mkdtempSync(join(tmpdir(), 'olp-')); try { copyFileSync(p, join(tmp, 's.db')); const db = join(tmp, 's.db'); const au = new Map<number, string[]>(); try { for (const r of sqlite(db, 'select s.song_id i, a.display_name n from authors_songs s join authors a on a.id = s.author_id')) au.set(r.i, [...au.get(r.i) ?? [], r.n]) } catch {}
-    return sqlite(db, 'select * from songs').map(r => { const d = parseXml(r.lyrics ?? '<song/>'); const secs = all(d, 'verse').map(v => ({ label: vlabel(at(v, 'type') + at(v, 'label')), lines: text(v).replace(/\{\/?[\w#]+\}/g, '').replace(/\[---\]/g, '\n').split('\n') })); return make(r.title, secs, { author: (au.get(r.id) ?? []).join(', '), copyright: r.copyright || undefined, ccli: r.ccli_number || undefined }) }).filter(s => s.sections.length)
+    return sqlite(db, 'select * from songs').map(r => { const d = parseXml(r.lyrics ?? '<song/>'); const secs = all(d, 'verse').map(v => ({ label: vlabel(at(v, 'type') + at(v, 'label')), lines: text(v).replace(/\{\/?[\w#]+\}/g, '').replace(/\[---\]/g, '\n---\n').split('\n') })); return make(r.title, secs, { author: (au.get(r.id) ?? []).join(', '), copyright: r.copyright || undefined, ccli: r.ccli_number || undefined }) }).filter(s => s.sections.length)
   } finally { rmSync(tmp, { recursive: true, force: true }) }
 }
 export async function importSong(path: string): Promise<Song[]> {

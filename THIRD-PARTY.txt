@@ -9,6 +9,9 @@ Bíblia Livre (Portuguese): Creative Commons Attribution 3.0 Brazil.
 GREEK AND HEBREW WORDS
 Word data from the STEP Bible project, www.STEPBible.org, based on work at Tyndale House, Cambridge. Creative Commons Attribution 4.0. The data was shortened and joined for use in this app. Strong's dictionary: public domain.
 
+RELATED VERSES
+Cross references from OpenBible.info, www.openbible.info/labs/cross-references. Creative Commons Attribution. Shortened to the six with the most votes for each verse.
+
 HYMNS
 Public domain hymns, prepared from the Open Hymnal Project.
 

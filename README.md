@@ -33,14 +33,17 @@ A free app for Windows and Mac that listens to a sermon and shows the matching B
 
 | | |
 |---|---|
+| **Plans the whole service** | Songs, verses, slides and countdowns in one list, with pictures of every slide and one Next button |
 | **Finds verses** | Spoken references, quotations, paraphrases, and phrases such as "next verse" |
 | **15 Bibles** | KJV, WEB, ASV, BSB and more in English, plus Spanish, French, German, Portuguese, Russian and Dutch |
 | **NIV, NLT, NKJV, ESV** | Read from [Crossway](https://api.esv.org) or [API.Bible](https://api.bible) with your church's own free key. New, and not yet tried with a real key |
 | **Up to six screens** | Projector, livestream lower bar, speaker's screen and NDI (video over the network), each with its own design |
-| **Songs and slides** | 287 public domain hymns, song imports from other church apps, and slides from an outline, PowerPoint or PDF |
+| **Songs and slides** | 298 public domain hymns, song imports from other church apps, and slides from an outline, PowerPoint or PDF |
 | **Learns voices** | Add your church's names, correct the transcript, or have a speaker read a short passage |
 | **After the sermon** | Transcript, notes, devotional, quiz and take home page |
-| **Also included** | Themes and a theme designer, service timer, scrolling alerts, phone remote, Greek and Hebrew word meanings |
+| **Also included** | Themes and a theme designer, service timer, scrolling alerts, phone remote, related verses, Greek and Hebrew word meanings |
+
+<img src="docs/img/service.png" alt="The Service page, with the plan on the left, the screen and slide pictures in the middle, and verses heard on the right">
 
 <table>
 <tr>

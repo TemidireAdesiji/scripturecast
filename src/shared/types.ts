@@ -15,7 +15,11 @@ export interface SongContent { kind: 'song'; songId: string; title: string; sect
 export interface SlideContent { kind: 'slide'; deckId: string; slideId: string; index: number }
 export interface ExcerptContent { kind: 'excerpt'; text: string; items?: string[]; title?: string; transparent?: boolean; shown?: number }
 export interface WordContent { kind: 'word'; word: string; translit: string; gloss: string; strongs: string; def: string; ref: string; under?: VerseContent }
-export type Content = VerseContent | SongContent | SlideContent | ExcerptContent | WordContent
+/** A countdown that was put in the service plan. */
+export interface CountContent { kind: 'count'; name: string; seconds: number }
+/** `item` names the line of the service plan it came from, if any. */
+export type Content = (VerseContent | SongContent | SlideContent | ExcerptContent | WordContent | CountContent) & { item?: string }
+export type Blank = 'none' | 'clear' | 'words' | 'logo' | 'black'
 
 // ---- design
 export type Fill =
@@ -38,9 +42,12 @@ export interface Theme { id: string; name: string; builtin?: boolean; pinned?: b
 export interface Slide { id: string; background: Fill; elements: Element[]; notes: string; seconds?: number; photoHint?: string }
 export interface Deck { id: string; name: string; w: number; h: number; slides: Slide[]; updated: number; brandId?: string; trashed?: number }
 export interface Brand { id: string; name: string; colors: string[]; heading: string; body: string; logo?: string; notes: string }
-export interface SongSection { id: string; label: string; lines: string[]; second?: string[] }
+export interface SongSection { id: string; label: string; lines: string[]; second?: string[]; /** Lines that start a new slide, when someone chose them. */ breaks?: number[] }
 export interface Song { id: string; title: string; author: string; copyright?: string; ccli?: string; number?: number; lang?: string; secondLang?: string; sections: SongSection[]; order?: string[]; themeId?: string; hymnal?: boolean; updated: number }
 export interface Setlist { id: string; name: string; themeId?: string; items: { songId: string; order?: string[]; themeId?: string }[]; updated: number }
+/** One line of a service plan. A verse is stored as a reference only; its words are read from the Bible when shown. */
+export type PlanItem = { id: string; themeId?: string } & ({ kind: 'head'; name: string } | { kind: 'song'; songId: string; order?: string[] } | { kind: 'verse'; ref: Ref; bible?: string } | { kind: 'deck'; deckId: string } | { kind: 'count'; name: string; seconds: number } | { kind: 'text'; title: string; text: string })
+export interface Plan { id: string; name: string; items: PlanItem[]; updated: number }
 export interface OutputCfg { id: number; name: string; enabled: boolean; type: 'screen' | 'ndi' | 'window'; displayId?: number; displayKey?: string; themeId: string; songThemeId?: string; mirror?: number; show: { verse: boolean; song: boolean; slide: boolean; excerpt: boolean }; timer: 'off' | 'shared' | 'only'; standby: boolean; ndi: { w: number; h: number; fps: number; alpha: boolean }; stage?: boolean; captions?: boolean }
 export interface TimerPart { id: string; name: string; seconds: number }
 export interface TimerState { running: boolean; paused: boolean; name: string; total: number; endsAt: number; left: number; index: number; atZero: 'over' | 'message'; warnAt: number; corner: 'tl' | 'tr' | 'bl' | 'br'; font: string; color: string; background: string; transparent: boolean; message: string; parts: TimerPart[] }
@@ -52,7 +59,7 @@ export interface Settings {
   mode: 'auto' | 'approve'; sensitivity: 'careful' | 'balanced' | 'eager'; translation: string; second: string; netBibles: NetBible[]; lang: Lang
   micId: string; micLabel: string; gain: number; model: string; careful: boolean; engine: 'device' | 'deepgram'
   voiceCommands: boolean; oneClickLive: boolean; clearAfter: number; longVerse: 'pages' | 'fit'; ui: 'dark' | 'light'; keepAwake: boolean
-  songSize: number; songSecondSize: number; ccli: string; songSuggest: boolean; songFollow: boolean; songAuto: boolean; linesPerSlide: number
+  songSize: number; songSecondSize: number; ccli: string; songSuggest: boolean; songFollow: boolean; songAuto: boolean; linesPerSlide: number; /** Lines on each slide for single songs; 0 or absent is the usual number, 99 is a whole part. */ songLines: Record<string, number>; plan: string
   slideFollow: 'off' | 'suggest' | 'auto'; excerptOutputs: number[]; excerptTransparent: boolean
   ai: { provider: 'off' | 'local' | 'cloud'; url: string; model: string }; cloudSpeechConsent: boolean; cloudAiConsent: boolean
   remote: boolean; remoteLan: boolean; osc: boolean; toursDone: string[]; idleMinutes: number; standby: Fill; wordSize: number; wordOpacity: number; churchName: string; highlight: boolean; autoSwitchMic: boolean; startWithLast: boolean; songSide: boolean
