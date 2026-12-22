@@ -1,0 +1,23 @@
+name: A verse was missed or wrong
+description: The app misheard the speaker, missed a verse or showed the wrong one
+labels: [verse]
+body:
+  - type: markdown
+    attributes: { value: "This page is public. Please leave out names and anything private." }
+  - type: input
+    id: said
+    attributes: { label: "What was said?", placeholder: "Paul tells us not to grow tired of doing good" }
+    validations: { required: true }
+  - type: input
+    id: want
+    attributes: { label: "Which verse should have appeared?", placeholder: "Galatians 6:9" }
+    validations: { required: true }
+  - type: input
+    id: got
+    attributes: { label: "What appeared, or what did the transcript say?" }
+  - type: input
+    id: accent
+    attributes: { label: Speaker's accent, description: Optional. It helps us improve accents. }
+  - type: dropdown
+    id: careful
+    attributes: { label: "Was careful listening on?", options: ["Yes", "No", "Not sure"] }

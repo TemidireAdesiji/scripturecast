@@ -36,7 +36,7 @@ jobs:
           if [ "$D" = false ]; then echo "::error::Version $V is already published. Raise the version in app.config.json first."; exit 1; fi
           if [ "$D" = none ]; then gh release create "$T" --draft --target "$GITHUB_SHA" --title "$N $V" --notes-file docs/release-notes.md
           else gh release edit "$T" --target "$GITHUB_SHA" --title "$N $V" --notes-file docs/release-notes.md; fi
-          gh release upload "$T" docs/*.pdf --clobber
+          gh release upload "$T" "docs/ScriptureCast User Guide.pdf" --clobber
   build:
     needs: check
     strategy:

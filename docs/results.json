@@ -1,6 +1,7 @@
 [
  "268 checks in the packaged Linux app (version 1.2.0), run one group at a time: all pass. One NDI check failed once, because the test read a file while it was being written, and passed on three repeats.",
  "117 quick checks of reference reading, file import, speech joining and voice learning: all pass.",
+ "The finished Windows and Mac packages, on GitHub's own computers: the app opens, shows John 3:16 from the stored Bible, finds verses by meaning, and its speech engine runs.",
  "The download of careful listening was tried from the real address and took half a minute here. Cut connections and damaged files were tried against a stand in.",
  "Paraphrases kept aside for testing (90): the right verse was the best match for 88%, was offered or shown for 87%, and was shown by itself in Automatic mode for 77%. No wrong verse was shown by itself. Two wrong verses were offered.",
  "Paraphrases used while tuning (105): one wrong verse was shown by itself. This can happen in a real service.",

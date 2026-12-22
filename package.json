@@ -4,7 +4,7 @@
   "private": true,
   "main": "dist/main.cjs",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "devDependencies": {
     "@electron/packager": "^20.3.1",
     "@types/node": "^26.6.12",
@@ -43,5 +43,8 @@
     "test": "tsx --test tests/*.test.ts",
     "test:app": "node tests/app/all.mjs",
     "pack": "node tools/pack.mjs"
+  },
+  "overrides": {
+    "image-size": "^2.4.0"
   }
 }

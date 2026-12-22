@@ -1,0 +1,19 @@
+name: Something does not work
+description: A fault with screens, sound, songs, slides or anything else
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes: { label: "What happened?", description: "What did you do, and what did you expect? This page is public, so leave out anything private." }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: App version, placeholder: "1.2.0" }
+    validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes: { label: Computer, options: ["Windows 11", "Windows 10", "Mac with an M1 chip or later", "Mac with an Intel chip", "Linux, from the source code"] }
+    validations: { required: true }
+  - type: input
+    id: gear
+    attributes: { label: "Projector, microphone or other equipment" }

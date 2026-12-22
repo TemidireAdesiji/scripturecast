@@ -1,0 +1,8 @@
+name: An idea
+description: Something that would help your church
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes: { label: "What would you like to do, and when in the service would you use it?" }
+    validations: { required: true }
