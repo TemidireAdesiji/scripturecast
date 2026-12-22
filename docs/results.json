@@ -1,7 +1,8 @@
 [
- "351 checks in the app on Linux (version 1.4.0): all pass. The packaged Linux copy was last checked in full at version 1.2.0 (268 checks, all pass).",
+ "359 checks in the app on Linux (version 1.4.0): all pass. The packaged Linux copy was last checked in full at version 1.2.0 (268 checks, all pass).",
  "131 quick checks of reference reading, file import, hymn lines, the service plan, speech joining, voice learning and online Bibles: all pass.",
  "Hymns: the words of all 287 earlier hymns are unchanged, and 11 more could be read. Before, 84 had lines that broke in the wrong place. A search for lines that end on a word such as \"the\" now finds 2 such hymns. A few hymns may still have an unusual break, which can be corrected in a copy.",
+ "Second display, on Linux with a virtual monitor: the audience screen appeared about 0.14 seconds after the system reported the monitor, closed when it was disconnected, and returned by itself. It also filled a monitor of another size. When both displays showed the same picture, the audience screen covered the operator's window. This was found and fixed.",
  "Online Bibles, with stand ins for the two services: the publisher's words are shown unchanged, only the reference is sent, and the next verse is ready at once. With a slow service the stored King James Version was shown after 1.9 seconds. With a wrong key or a used up allowance it was shown at once. No words from a publisher reached the notes, slides, search or any file.",
  "The finished Windows and Mac packages of version 1.2.0, on GitHub's own computers: the app opens, shows John 3:16 from the stored Bible, finds verses by meaning, and its speech engine runs.",
  "The download of careful listening was tried from the real address and took half a minute here. Cut connections and damaged files were tried against a stand in.",

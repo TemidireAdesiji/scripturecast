@@ -9,6 +9,8 @@ export function place(o: OutputCfg, list: Disp[], taken: number[] = []): Disp | 
   const ext = list.filter(d => !d.primary && !taken.includes(d.id))
   return ext.find(d => d.id === o.displayId) ?? ext.find(d => d.key === o.displayKey) ?? (o.displayId === undefined && !o.displayKey ? ext[0] ?? null : null)
 }
+/** Without displays that only repeat the operator's own screen: an audience screen there would cover the operator's window. */
+export const apart = (l: Disp[]) => { const m = l.find(d => d.primary); return l.filter(d => d.primary || !m || d.bounds.x !== m.bounds.x || d.bounds.y !== m.bounds.y) }
 export type Status = 'off' | 'live' | 'waiting' | 'error'
 export class Outputs {
   private wins = new Map<number, BrowserWindow>(); status = new Map<number, { state: Status; note: string; receivers?: number }>(); cfg: OutputCfg[] = []; fake: Disp[] | null = null; private busy = new Set<number>()
@@ -21,7 +23,7 @@ export class Outputs {
     ndi.on('down', () => { for (const o of this.cfg) if (o.enabled && o.type === 'ndi') this.set(o.id, 'waiting', 'NDI is restarting') })
     setInterval(() => { if (this.cfg.some(o => o.enabled && o.type === 'ndi')) ndi.post({ f: 'status' }) }, 3000).unref()
   }
-  displays(): Disp[] { if (this.fake) return this.fake; const p = screen.getPrimaryDisplay().id; return screen.getAllDisplays().map(d => describe(d, p)) }
+  displays(): Disp[] { if (this.fake) return apart(this.fake); const p = screen.getPrimaryDisplay().id; return apart(screen.getAllDisplays().map(d => describe(d, p))) }
   watch() { screen.on('display-added', () => this.apply(this.cfg)); screen.on('display-removed', () => this.apply(this.cfg)); screen.on('display-metrics-changed', () => this.apply(this.cfg)) }
   private set(id: number, state: Status, note = '') { const s = this.status.get(id); if (s?.state === state && s.note === note) return; this.status.set(id, { state, note, receivers: s?.receivers }); this.changed() }
   window(id: number) { return this.wins.get(id) }
