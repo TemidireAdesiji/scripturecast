@@ -8,6 +8,7 @@ New in this version:
 - A Service page for the whole service: songs, verses, slides, words and countdowns in one list, with a picture of every slide, what comes next, and the speaker's screen.
 - Separate buttons for Clear words, Logo and Black.
 - Related verses beside each verse heard.
+- Fixed: if the computer corrected its clock backwards during a service, the screens could stop changing for that long.
 - When a projector is connected but not in use, a button at the top turns it on.
 - A button at the bottom left changes the operator's window between light and dark.
 - Choose how many lines of a song go on a slide, or where each slide breaks.
