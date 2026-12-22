@@ -5,6 +5,7 @@ Desktop app for churches. It listens to a sermon and shows the matching Bible ve
 - Change the name, id, version and ports in `app.config.json`. Every package and screen uses it.
 - `npm install`, then `npm start` runs the app.
 - `npm run check` checks types. `npm test` runs the quick tests. `npm run test:app` runs the app tests (on Linux, inside `xvfb-run`).
+- To publish a release, open Actions on GitHub, choose Publish release and press Run workflow. It builds on real Windows and Mac machines and uses the account's GitHub Actions allowance.
 - `sh tools/release.sh` builds the packages into `release/`.
 - `src/main` is the app process, `src/ui` the screens, `src/shared` the verse finding code, `resources` the Bibles and models.
 

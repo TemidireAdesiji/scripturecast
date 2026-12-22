@@ -1,0 +1,89 @@
+# Builds the installers on real Windows and Mac machines and publishes them as a release.
+# It runs only when a person presses "Run workflow" on the Actions page.
+name: Publish release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: publish-release
+defaults:
+  run:
+    shell: bash
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run check && npm test
+      - id: v
+        name: Prepare a draft that nobody else can see yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          V=$(node -p "require('./app.config.json').version"); N=$(node -p "require('./app.config.json').name"); T="v$V"
+          echo "tag=$T" >> "$GITHUB_OUTPUT"
+          D=$(gh release view "$T" --json isDraft --jq .isDraft 2>/dev/null || echo none)
+          if [ "$D" = false ]; then echo "::error::Version $V is already published. Raise the version in app.config.json first."; exit 1; fi
+          if [ "$D" = none ]; then gh release create "$T" --draft --target "$GITHUB_SHA" --title "$N $V" --notes-file docs/release-notes.md
+          else gh release edit "$T" --target "$GITHUB_SHA" --title "$N $V" --notes-file docs/release-notes.md; fi
+          gh release upload "$T" docs/*.pdf --clobber
+  build:
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - { os: windows-2025, targets: win32-x64 }
+          - { os: macos-15, targets: darwin-arm64 darwin-x64 }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Make the packages
+        run: sh tools/release-here.sh ${{ matrix.targets }}
+      - name: Open the finished app and show a verse
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: 1
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.63.0
+          N=$(node -p "require('./app.config.json').name")
+          if [ "$RUNNER_OS" = Windows ]; then export SC_EXE="$(pwd -W)/out/$N-win32-x64/$N.exe"; else export SC_EXE="$PWD/out/$N-darwin-arm64/$N.app/Contents/MacOS/$N"; fi
+          S=0; node tests/app/open.mjs 2>&1 | tee open.log || S=1
+          { echo "### Opening the app on $RUNNER_OS"; echo '```'; cat open.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $S
+      - name: Add the files to the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: gh release upload "$TAG" release/* --clobber
+  publish:
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          gh release edit "$TAG" --draft=false --latest
+          gh release view "$TAG" --json url --jq '"Published: " + .url' >> "$GITHUB_STEP_SUMMARY"
