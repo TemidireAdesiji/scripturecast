@@ -6,7 +6,8 @@ import { words } from '../shared/lexical'
 import type { Hit } from '../shared/detector'
 import { uid, refLabel, sameRef } from '../shared/util'
 import type { Bibles } from './bibles'
-/** Numbers that are often the start of a longer one: six, sixteen; twenty, twenty eight. */
+/** New words can take 1.3 s to arrive, so a number that may still grow is given longer than that.
+ *  Numbers that are often the start of a longer one: six, sixteen; twenty, twenty eight. */
 const GROWS = /\b(one|four|six|seven|eight|nine|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|and|chapter|verses?|[1-9]|[2-9]0|100)[,.]?$/i
 export interface Mind { call<T = any>(f: string, a?: any, ms?: number): Promise<T>; up: boolean }
 export class Listen extends EventEmitter {
@@ -18,7 +19,7 @@ export class Listen extends EventEmitter {
   setCtx(r: Ref | null) { this.ctx = r; this.ctxAt = this.now() }
   private mctx() { const id = (r: Ref) => r; return { ref: this.now() - this.ctxAt < 600000 ? this.ctx : null, shown: this.shown.map(x => ({ verse: id(x.verse), at: x.at })) } }
   feed(text: string, final: boolean) {
-    if (text !== this.lastText) { this.lastText = text; this.partial = final ? '' : text; clearTimeout(this.stable); if (!final) this.stable = setTimeout(() => this.refs(this.lastText, true), GROWS.test(text) ? 1300 : 600) }
+    if (text !== this.lastText) { this.lastText = text; this.partial = final ? '' : text; clearTimeout(this.stable); if (!final) this.stable = setTimeout(() => this.refs(this.lastText, true), GROWS.test(text) ? 1800 : 600) }
     this.refs(text, final); this.phrases(text, final)
     if (final) {
       clearTimeout(this.stable); const line: TranscriptLine = { id: uid(), text, at: this.now() }; this.lines.push(line); this.emit('line', line)

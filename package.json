@@ -1,6 +1,6 @@
 {
   "name": "scripturecast",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "main": "dist/main.cjs",
   "type": "module",
@@ -40,7 +40,7 @@
     "build": "node tools/build.mjs && node tools/licences.mjs",
     "start": "npm run build && electron .",
     "check": "tsc",
-    "test": "tsx --test tests/ref.test.ts tests/files.test.ts",
+    "test": "tsx --test tests/*.test.ts",
     "test:app": "node tests/app/all.mjs",
     "pack": "node tools/pack.mjs"
   }

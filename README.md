@@ -14,7 +14,7 @@ The packages have no publisher certificate. To remove the security warnings you 
 
 ## Speech models
 
-The careful listening model (650 MB) is not in this repository. Put `encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx` and `tokens.txt` from https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8 into `build-tmp/speech-careful` to run the tests. In the app, the Download button gets the same files. `tools/get_accents.py` and `tools/bench_accents.cjs` compare models on accents.
+The careful listening model (650 MB) is not in this repository. Put `encoder.int8.onnx`, `decoder.int8.onnx`, `joiner.int8.onnx` and `tokens.txt` from https://huggingface.co/csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8 into `build-tmp/speech-careful` to run the tests. In the app, the Download button gets the same files. `tools/get_accents.py` and `tools/bench_accents.cjs` compare models on accents. `src/shared/learn.ts` holds the voice learning rules, and `src/main/voices.ts` keeps the speakers.
 
 ## Documents
 
