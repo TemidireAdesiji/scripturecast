@@ -150,7 +150,7 @@ const CMD: Record<Lang, [RegExp, Command['type']][]> = {
   fr: [[/\b(verset suivant|prochain verset)\b/, 'next'], [/\bverset precedent\b/, 'prev'], [/\bdiapositive suivante\b/, 'slideNext'], [/\bdiapositive precedente\b/, 'slidePrev']],
   de: [[/\bnachster vers\b|\bder nachste vers\b/, 'next'], [/\b(voriger|vorheriger) vers\b/, 'prev'], [/\bnachste folie\b/, 'slideNext'], [/\b(vorige|vorherige) folie\b/, 'slidePrev']]
 }
-const NAMES: [RegExp, string][] = [[/king james|kjv/, 'KJV'], [/american standard|asv/, 'ASV'], [/berean( standard)?|bsb/, 'BSB'], [/new heart( english)?|nheb/, 'NHEB'], [/youngs? literal|young's literal|ylt/, 'YLT'], [/darby/, 'Darby'], [/webster'?s?( bible)?/, 'Webster'], [/geneva/, 'Geneva1599']]
+const NAMES: [RegExp, string][] = [[/king james|kjv/, 'KJV'], [/american standard|asv/, 'ASV'], [/berean( standard)?|bsb/, 'BSB'], [/new heart( english)?|nheb/, 'NHEB'], [/youngs? literal|young's literal|ylt/, 'YLT'], [/darby/, 'Darby'], [/webster'?s?( bible)?/, 'Webster'], [/geneva/, 'Geneva1599'], [/niv|new international/, 'NIV'], [/esv|english standard/, 'ESV'], [/nlt|new living/, 'NLT'], [/nkjv|new king james/, 'NKJV'], [/amplified/, 'AMP'], [/nasb|new american standard/, 'NASB'], [/csb|christian standard/, 'CSB']]
 export function parseCommands(text: string, lang: Lang = 'en'): { cmd: Command; to: number }[] {
   const t = fold(text), out: { cmd: Command; to: number }[] = []
   for (const [r, type] of CMD[lang]) for (const m of t.matchAll(new RegExp(r, 'g'))) out.push({ cmd: { type } as Command, to: m.index! + m[0].length })

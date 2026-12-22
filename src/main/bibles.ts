@@ -1,36 +1,50 @@
-// Every verse the app shows is read from these stored files and nowhere else.
+// Every verse the app shows is read from these stored files, or word for word from the publisher's own service (net-bibles.ts), and from nowhere else.
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { readFileSync, existsSync, mkdirSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Ref, VerseContent } from '../shared/types'
 import { refLabel, paginate } from '../shared/util'
 import { shapeOf } from '../shared/shape'
-export interface BibleInfo { id: string; abbr: string; name: string; lang: string; license: string; verses: number; added?: boolean }
+import { NetBibles } from './net-bibles'
+export interface BibleInfo { id: string; abbr: string; name: string; lang: string; license: string; verses: number; added?: boolean; net?: boolean; service?: string }
 export interface Bible extends Omit<BibleInfo, 'verses'> { books: string[][][] }
 export class Bibles {
-  private open = new Map<string, Bible>(); index: BibleInfo[]
-  constructor(private dir: string, private own: string) {
+  private open = new Map<string, Bible>(); index: BibleInfo[]; net: NetBibles
+  constructor(private dir: string, private own: string, key: (service: string) => string = () => '') {
+    let n: number[][] | undefined; this.net = new NetBibles(key, () => n ??= this.get('KJV').books.map(b => b.map(c => c.length)))
     this.index = JSON.parse(readFileSync(join(dir, 'index.json'), 'utf8')); mkdirSync(own, { recursive: true })
     for (const f of readdirSync(own)) if (f.endsWith('.info.json')) try { this.index.push({ ...JSON.parse(readFileSync(join(own, f), 'utf8')), added: true }) } catch {}
   }
   get(id: string): Bible {
     let b = this.open.get(id); if (b) return b
-    const info = this.index.find(x => x.id === id) ?? this.index[0]
+    const info = this.index.find(x => x.id === id && !x.net) ?? this.index.find(x => x.id === this.base(id))!
     try { const p = join(info.added ? this.own : this.dir, info.id + '.json.gz'); b = { ...JSON.parse(gunzipSync(readFileSync(p)).toString()), ...info } as Bible }
     catch (e) { if (info.id === 'KJV') throw e; return this.get('KJV') }
     this.open.set(id, b); return b
   }
+  /** The stored Bible that stands in for one from a service. */
+  base(id: string) { const x = this.index.find(b => b.id === id); return !x ? 'KJV' : !x.net ? id : x.lang === 'en' ? 'KJV' : this.index.find(b => !b.net && b.lang === x.lang)?.id ?? 'KJV' }
+  setNet(l: NetBibles['list']) { this.net.list = l; this.index = [...this.index.filter(b => !b.net), ...l.map(b => ({ id: b.id, abbr: b.abbr, name: b.name, lang: b.lang, license: b.notice, verses: 0, net: true, service: b.service }))] }
+  /** Waits for the words of a verse that is still being fetched. */
+  arrive(ids: string[], ref: Ref, ms: number) { return Promise.race([Promise.all(ids.filter(i => this.net.find(i)).map(i => this.net.want(i, ref))), new Promise(r => setTimeout(r, ms))]) }
   shape = () => shapeOf(this.get('KJV').books)
   verse(id: string, b: number, c: number, v: number) { return this.get(id).books[b]?.[c - 1]?.[v - 1] ?? '' }
   chapter(id: string, b: number, c: number) { return this.get(id).books[b]?.[c - 1] ?? [] }
   /** Builds what goes on screen. Text is copied from the stored Bible without change. */
   content(id: string, ref: Ref, opt: { second?: string; maxVerses?: number; pageSize?: number; page?: number } = {}): VerseContent | null {
-    const b = this.get(id), last = Math.min(ref.end ?? ref.verse, ref.verse + (opt.maxVerses ?? 3) - 1); const parts: { n: number; t: string }[] = []
-    for (let v = ref.verse; v <= last; v++) { const t = b.books[ref.book]?.[ref.chapter - 1]?.[v - 1]; if (t) parts.push({ n: v, t }) }
+    const net = this.net.find(id)
+    if (net) {
+      const at = (v: number) => this.net.verse(id, ref.book, ref.chapter, v), n = this.shape().verses(ref.book, ref.chapter), l = Math.min(n, ref.end ?? ref.verse, ref.verse + (opt.maxVerses ?? 3) - 1); let miss = false, any = false; for (let v = ref.verse; v <= l; v++) { const t = at(v); if (t === null) miss = true; else if (t) any = true }
+      if (miss) void this.net.want(id, { ...ref, end: l }); if (miss || !any) { const c = this.content(this.base(id), ref, { ...opt, page: 0 }); return c && { ...c, want: id, wait: miss || c.wait } }
+    }
+    const b = net ? { name: net.name, abbr: net.abbr, lang: net.lang, books: null } : this.get(id), word = (v: number) => b.books ? b.books[ref.book]?.[ref.chapter - 1]?.[v - 1] : this.net.verse(id, ref.book, ref.chapter, v), last = Math.min(ref.end ?? ref.verse, ref.verse + (opt.maxVerses ?? 3) - 1); const parts: { n: number; t: string }[] = []
+    for (let v = ref.verse; v <= last; v++) { const t = word(v); if (t) parts.push({ n: v, t }) }
     if (!parts.length) return null
     const r: Ref = { ...ref, end: parts.length > 1 ? parts[parts.length - 1].n : undefined }, text = parts.map(p => p.t).join(' ')
-    const c: VerseContent = { kind: 'verse', ref: r, label: refLabel(r, b.lang), text, parts, translation: b.name, abbr: b.abbr }
-    if (opt.second && opt.second !== id) { const s = this.get(opt.second); const t = parts.map(p => s.books[r.book]?.[r.chapter - 1]?.[p.n - 1] ?? '').join(' ').trim(); if (t) c.second = { text: t, abbr: s.abbr } }
+    const c: VerseContent = { kind: 'verse', ref: r, label: refLabel(r, b.lang), text, parts, translation: b.name, abbr: b.abbr, ...(net ? { net: true } : {}) }
+    const two = opt.second && opt.second !== id ? this.net.find(opt.second) : undefined
+    if (two) { const l = parts.map(p => this.net.verse(two.id, r.book, r.chapter, p.n)); if (l.includes(null)) { void this.net.want(two.id, r); c.wait = true } else if (l.some(Boolean)) { c.second = { text: l.filter(Boolean).join(' '), abbr: two.abbr }; c.net = true } }
+    else if (opt.second && opt.second !== id) { const s = this.get(opt.second); const t = parts.map(p => s.books[r.book]?.[r.chapter - 1]?.[p.n - 1] ?? '').join(' ').trim(); if (t) c.second = { text: t, abbr: s.abbr } }
     if (opt.pageSize) {
       const pages = paginate(text, opt.pageSize)
       if (pages.length > 1) {

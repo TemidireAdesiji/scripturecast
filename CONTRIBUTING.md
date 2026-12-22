@@ -18,7 +18,8 @@ For a large change, open an issue first so we can agree on it.
 
 ## Rules that do not change
 
-- Verse text always comes from a stored Bible. AI never writes it.
+- Verse text always comes from a stored Bible or its publisher's own service. AI never writes it.
+- Text from a publisher's service stays in memory, within the publisher's limits. It never goes to AI, notes, slides or files. No key belongs in this repository.
 - Nothing is sent over the internet unless the user has agreed to it.
 - A failed microphone, connection or screen must not stop the app.
 - A new volunteer must be able to use it without training.

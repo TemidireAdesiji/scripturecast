@@ -3,6 +3,7 @@ ScriptureCast: licences and credits
 BIBLE TEXTS
 King James Version (in the United Kingdom, rights in the KJV are held by the Crown), World English Bible, American Standard Version, New Heart English Bible, Young's Literal Translation, Darby, Webster and Geneva 1599, and the Reina Valera 1909, J. N. Darby French, Elberfelder 1905, Russian Synodal and Statenvertaling texts are in the public domain.
 Berean Standard Bible: public domain, berean.bible.
+Bibles from their publishers, such as the ESV and NIV, are not included. The app can read them from Crossway (www.esv.org) or API.Bible (https://api.bible) with the user's own key, under the terms of those services. The app shows each owner's copyright notice in Settings, Bibles.
 Bíblia Livre (Portuguese): Creative Commons Attribution 3.0 Brazil.
 
 GREEK AND HEBREW WORDS

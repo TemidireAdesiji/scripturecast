@@ -5,5 +5,6 @@ Windows and macOS will warn that the publisher is not known. The user guide show
 
 New in this version:
 
-- Voices: a list of your church's own names, corrections made in the transcript, and a reading for each speaker.
-- Fixed: "verse 28" sometimes showed verse 20 first.
+- NIV, NLT, NKJV, Amplified, ESV and more, read from their publishers' services with your church's own free key. Open Settings, Bibles. The user guide shows the steps.
+- Only the verse reference is sent. If the internet is slow or stops, the stored King James Version is shown within two seconds.
+- This part was tested with stand ins for the two services, not with real keys. Try it before a service, and report anything wrong.

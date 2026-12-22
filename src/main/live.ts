@@ -10,7 +10,7 @@ export interface Deps { bibles: Bibles; settings: () => Settings; themes: () => 
 export class Live extends EventEmitter {
   preview: Item | null = null; live: Item | null = null; queue: Item[] = []; blank: 'none' | 'clear' | 'black' = 'clear'; link = false
   timer: TimerState = deep(TIMER); alert: AlertState = { text: '', on: false, size: 44, color: '#ffffff', background: '#b3261e', position: 'top', speed: 1, repeat: 0, startedAt: 0, outputs: [] }
-  shown: { verse: Ref; at: number }[] = []; private clearT?: NodeJS.Timeout
+  shown: { verse: Ref; at: number }[] = []; private clearT?: NodeJS.Timeout; private hold = ''; private holdHand = false; /** How long the screen waits for words from a service. */ patience = 1800
   constructor(private d: Deps) { super() }
   changed() { this.emit('change') }
   pageSize() { return this.d.settings().longVerse === 'pages' ? 330 : undefined }
@@ -29,14 +29,24 @@ export class Live extends EventEmitter {
   stage(c: Content) { this.preview = { id: uid(), content: c, at: Date.now() }; if (this.link) this.go(); else this.changed() }
   go(c?: Content, auto = false) {
     let x = c ?? this.preview?.content; if (!x) return
+    if (auto && this.hold && this.holdHand) return
+    if (x.kind === 'verse' && (x.wait || x.want)) {
+      const v = x, id = this.idOf(v), n = () => this.verse(v.ref, v.page ?? 0, id) ?? v, now = n()
+      if (now.wait) { const k = this.hold = uid(); this.holdHand = !auto; void this.d.bibles.arrive([id, this.d.settings().second], v.ref, this.patience).then(() => { if (this.hold !== k) return; const r = n(); if (r.want) this.emit('standin', r.want, r.wait); this.show(r, !!c, auto) }); return }
+      x = now
+    }
+    this.show(x, !!c, auto)
+  }
+  private show(x: Content, given: boolean, auto: boolean) {
+    this.hold = ''
     if (x.kind === 'word') { const u = this.blank === 'none' ? this.live?.content : undefined; x = { ...x, under: u?.kind === 'verse' ? u : u?.kind === 'word' ? u.under : undefined } }
-    this.live = { id: uid(), content: x, auto, at: Date.now() }; this.blank = 'none'; if (c && !auto) this.preview = { ...this.live }
+    this.live = { id: uid(), content: x, auto, at: Date.now() }; this.blank = 'none'; if (given && !auto) this.preview = { ...this.live }
     if (x.kind === 'verse') { this.shown.push({ verse: x.ref, at: Date.now() }); this.shown = this.shown.slice(-60) }
     clearTimeout(this.clearT); const s = this.d.settings().clearAfter; if (s > 0 && x.kind === 'verse') this.clearT = setTimeout(() => this.clear(), s * 1000)
     this.emit('show', x, auto); this.changed()
   }
-  clear() { this.blank = 'clear'; clearTimeout(this.clearT); this.emit('cleared'); this.changed() }
-  black() { this.blank = this.blank === 'black' ? (this.live ? 'none' : 'clear') : 'black'; this.changed() }
+  clear() { this.hold = ''; this.blank = 'clear'; clearTimeout(this.clearT); this.emit('cleared'); this.changed() }
+  black() { this.hold = ''; this.blank = this.blank === 'black' ? (this.live ? 'none' : 'clear') : 'black'; this.changed() }
   restore() { if (this.live) { this.blank = 'none'; this.changed() } }
   /** Next or previous: page of a long verse, verse, lyric slide or slide. */
   step(dir: 1 | -1, auto = false): boolean {
@@ -56,8 +66,13 @@ export class Live extends EventEmitter {
     if (c.kind === 'slide') { const d = this.d.deck(c.deckId), s = d?.slides[c.index + dir]; return s ? { kind: 'slide', deckId: c.deckId, slideId: s.id, index: c.index + dir } : null }
     return null
   }
-  idOf(c: VerseContent) { return this.d.bibles.index.find(b => b.abbr === c.abbr && b.name === c.translation)?.id ?? this.d.settings().translation }
-  retranslate() { for (const k of ['preview', 'live'] as const) { const x = this[k]; if (x?.content.kind === 'verse') { const c = this.verse(x.content.ref, 0); if (c) this[k] = { ...x, id: uid(), content: c } } } this.changed() }
+  idOf(c: VerseContent) { return c.want ?? this.d.bibles.index.find(b => b.abbr === c.abbr && b.name === c.translation)?.id ?? this.d.settings().translation }
+  retranslate() { for (const k of ['preview', 'live'] as const) { const x = this[k]; if (x?.content.kind === 'verse') { const ref = x.content.ref, c = this.verse(ref, 0); if (!c) continue
+    // The verse on screen stays as it is until the new words have come.
+    if (k === 'live' && c.wait) { const id = this.d.settings().translation; this[k] = { ...x, content: { ...x.content, want: id } }; void this.d.bibles.arrive([id, this.d.settings().second], ref, 7000).then(() => { if (this.live?.id !== x.id || this.d.settings().translation !== id) return; const n = this.verse(ref, 0); if (n) { if (n.want) this.emit('standin', n.want, n.wait); this.live = { ...x, id: uid(), content: n }; this.changed() } }) }
+    else this[k] = { ...x, id: uid(), content: c } } } this.changed() }
+  /** Words from a service have come: the preview can use them. The screen changes only when something is shown. */
+  arrived() { const p = this.preview; if (p?.content.kind === 'verse' && p.content.wait) { const c = this.verse(p.content.ref, 0, this.idOf(p.content)); if (c && !c.wait) { this.preview = { ...p, id: uid(), content: c }; this.changed() } } }
   highlight(ws: string[]) { if (this.live?.content.kind === 'verse') { this.live.content = { ...this.live.content, highlight: ws }; this.changed() } }
   enqueue(c: Content) { if (c.kind === 'verse' && this.queue.some(q => q.content.kind === 'verse' && sameRef(q.content.ref, c.ref))) return; this.queue.push({ id: uid(), content: c, at: Date.now() }); this.changed() }
   // ---- timer

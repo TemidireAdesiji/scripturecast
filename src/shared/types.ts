@@ -9,7 +9,8 @@ export type Command =
   | { type: 'translation'; id: string }
 
 // ---- things that can be shown
-export interface VerseContent { kind: 'verse'; ref: Ref; label: string; text: string; parts: { n: number; t: string }[]; translation: string; abbr: string; page?: number; pages?: number; highlight?: string[]; second?: { text: string; abbr: string } }
+export interface VerseContent { kind: 'verse'; ref: Ref; label: string; text: string; parts: { n: number; t: string }[]; translation: string; abbr: string; page?: number; pages?: number; highlight?: string[]; second?: { text: string; abbr: string }; /** The Bible asked for, when a stored one stands in for it. */ want?: string; /** Words are still being fetched. */ wait?: boolean; net?: boolean }
+export interface NetBible { id: string; service: 'esv' | 'apibible'; remote: string; abbr: string; name: string; lang: string; notice: string }
 export interface SongContent { kind: 'song'; songId: string; title: string; section: string; lines: string[]; second?: string[]; notice?: string; index: number }
 export interface SlideContent { kind: 'slide'; deckId: string; slideId: string; index: number }
 export interface ExcerptContent { kind: 'excerpt'; text: string; items?: string[]; title?: string; transparent?: boolean; shown?: number }
@@ -48,7 +49,7 @@ export interface Excerpt { id: string; text: string; title?: string; items?: str
 export interface Sermon { id: string; title: string; startedAt: number; seconds: number; lines: TranscriptLine[]; refs: { ref: Ref; label: string; at: number; source: Source }[]; engine: string; words: number; conf: number; open?: boolean; series?: string; notes?: NotesDoc; study?: Record<string, string>; recovered?: boolean }
 export interface NotesDoc { title: string; topic: string; date: string; sections: { heading: string; points: { text: string; sub: string[] }[]; refs: string[]; quotes: string[] }[]; applications: string[]; questions: string[]; scriptures: { label: string; text: string; abbr: string }[]; madeBy: string }
 export interface Settings {
-  mode: 'auto' | 'approve'; sensitivity: 'careful' | 'balanced' | 'eager'; translation: string; second: string; lang: Lang
+  mode: 'auto' | 'approve'; sensitivity: 'careful' | 'balanced' | 'eager'; translation: string; second: string; netBibles: NetBible[]; lang: Lang
   micId: string; micLabel: string; gain: number; model: string; careful: boolean; engine: 'device' | 'deepgram'
   voiceCommands: boolean; oneClickLive: boolean; clearAfter: number; longVerse: 'pages' | 'fit'; ui: 'dark' | 'light'; keepAwake: boolean
   songSize: number; songSecondSize: number; ccli: string; songSuggest: boolean; songFollow: boolean; songAuto: boolean; linesPerSlide: number

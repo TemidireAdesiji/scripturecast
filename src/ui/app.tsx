@@ -22,7 +22,7 @@ function App() {
 }
 async function main() {
   const i = await cast.call('init'); st.set(i.state); info.set(i.app); biblesB.set(i.bibles); themesB.set(i.themes); document.title = i.app.name; if (i.test) (window as any).T = { mic, st }
-  cast.on('state', d => st.set(d)); cast.on('frames', d => fr.set(d)); cast.on('text', d => partial.set(d)); cast.on('toast', d => say(d.kind, d.text, d.id)); cast.on('themes', () => void call('themes').then(t => themesB.set(t))); cast.on('songs', () => songsV.set(songsV.v + 1)); cast.on('decks', () => decksV.set(decksV.v + 1)); cast.on('do', d => { if (d.a === 'mic') mic.listen(d.on) })
+  cast.on('state', d => st.set(d)); cast.on('frames', d => fr.set(d)); cast.on('text', d => partial.set(d)); cast.on('toast', d => say(d.kind, d.text, d.id)); cast.on('themes', () => void call('themes').then(t => themesB.set(t))); cast.on('bibles', l => biblesB.set([...l])); cast.on('songs', () => songsV.set(songsV.v + 1)); cast.on('decks', () => decksV.set(decksV.v + 1)); cast.on('do', d => { if (d.a === 'mic') mic.listen(d.on) })
   addEventListener('dragover', e => e.preventDefault()); addEventListener('drop', e => e.preventDefault()); createRoot(document.getElementById('root')!).render(<App />); run('monitor', i.state.monitor); if (i.state.rec.on && !i.state.rec.paused) mic.listen(true)
 }
 void main()

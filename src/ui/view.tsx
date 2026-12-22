@@ -66,7 +66,7 @@ const accent = (t: Theme) => t.elements.find(e => e.role === 'reference')?.style
 function contentOf(e: Element, c: Content, t: Theme, f: Frame): { node: React.ReactNode; k: string; style?: Partial<TextStyle> } | null {
   const r = e.role
   if (c.kind === 'verse') {
-    if (r === 'reference') return { node: c.label + (c.pages ? `  ${(c.page ?? 0) + 1}/${c.pages}` : ''), k: c.label }; if (r === 'translation') return { node: c.abbr + (c.second ? ' / ' + c.second.abbr : ''), k: c.abbr }
+    if (r === 'reference') return { node: c.label + (c.net && !t.elements.some(x => x.role === 'translation') ? ` (${c.abbr}${c.second ? ' / ' + c.second.abbr : ''})` : '') + (c.pages ? `  ${(c.page ?? 0) + 1}/${c.pages}` : ''), k: c.label + c.abbr }; if (r === 'translation') return { node: c.abbr + (c.second ? ' / ' + c.second.abbr : ''), k: c.abbr }
     if (r === 'second') return c.second ? { node: c.second.text, k: c.second.text } : null
     const hl = c.highlight?.length ? new Set(c.highlight.map(norm)) : undefined, own = t.elements.some(x => x.role === 'second'), w = t.transition === 'words'
     return { k: c.text + (c.second?.text ?? '') + t.verseNumbers, node: <>{c.parts.map((p, i) => <React.Fragment key={i}>{t.verseNumbers && p.n > 0 && <sup style={{ fontSize: t.numberSize + '%', opacity: .75, marginRight: '.18em', lineHeight: 0 }}>{p.n}</sup>}<Words t={p.t} hl={hl} color={accent(t)} anim={w} />{i < c.parts.length - 1 ? ' ' : ''}</React.Fragment>)}{c.second && !own && <div style={{ fontSize: '.72em', opacity: .85, marginTop: '.6em' }}>{c.second.text}</div>}</> }

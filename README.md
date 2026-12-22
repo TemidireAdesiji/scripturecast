@@ -25,7 +25,7 @@ A free app for Windows and Mac that listens to a sermon and shows the matching B
 
 - **It is free.** No account, no subscription and no advertisements.
 - **It works without the internet.** Listening and verse finding happen on your computer. No sound leaves it unless you turn on an online service.
-- **Verse text is never written by AI.** Every verse comes word for word from a Bible stored on the computer.
+- **Verse text is never written by AI.** Every verse comes word for word from a Bible stored on the computer, or from its publisher.
 - **A volunteer can run it.** In Approve mode, press Enter to show a verse. In Automatic mode, clear matches appear by themselves.
 - **It keeps going.** If the microphone, the internet or a screen fails, the app recovers or carries on without it.
 
@@ -35,6 +35,7 @@ A free app for Windows and Mac that listens to a sermon and shows the matching B
 |---|---|
 | **Finds verses** | Spoken references, quotations, paraphrases, and phrases such as "next verse" |
 | **15 Bibles** | KJV, WEB, ASV, BSB and more in English, plus Spanish, French, German, Portuguese, Russian and Dutch |
+| **NIV, NLT, NKJV, ESV** | Read from [Crossway](https://api.esv.org) or [API.Bible](https://api.bible) with your church's own free key. New, and not yet tried with a real key |
 | **Up to six screens** | Projector, livestream lower bar, speaker's screen and NDI (video over the network), each with its own design |
 | **Songs and slides** | 287 public domain hymns, song imports from other church apps, and slides from an outline, PowerPoint or PDF |
 | **Learns voices** | Add your church's names, correct the transcript, or have a speaker read a short passage |
